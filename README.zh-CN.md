@@ -1,9 +1,14 @@
 <div align="center">
-  <img src="branding/app-icon.png" width="88" height="88" alt="AntiGravity Switch 应用图标">
-  <h1>AntiGravity Switch</h1>
-  <p>集中管理 Antigravity 账号，快捷切换，随时查看额度和用量。</p>
-  <p><a href="README.md">English</a> · <a href="#安装">安装方法</a> · <a href="https://github.com/anglee0323/agy-switch/releases/latest">下载</a> · <a href="docs/cli.md">命令行指南</a></p>
+  <img src="branding/app-icon.png" width="84" height="84" alt="AntiGravity Switch">
+  <h1>AntiGravity Switch · 中文功能指南</h1>
+  <p>支持新版 Google 统一登录的 Apple 芯片 Mac 修复版。</p>
+  <p><a href="https://github.com/FIONN191/agy-switch/releases/download/macos-pr176-r2/AntiGravity-Switch-PR176-macOS-arm64.zip"><img src="branding/download-mac-zh.svg" width="300" height="68" alt="直接下载 Mac 修复版 · Apple Silicon · ZIP"></a></p>
+  <p><a href="README.md">修复版首页</a> · <a href="https://github.com/FIONN191/agy-switch/releases/download/macos-pr176-r2/AntiGravity-Switch-PR176-macOS-arm64.zip">直接下载 ZIP</a> · <a href="README.en.md">English</a> · <a href="https://github.com/FIONN191/agy-switch/releases/download/macos-pr176-r2/AntiGravity-Switch-PR176-macOS-arm64.zip.sha256">SHA-256</a></p>
 </div>
+
+## 安装
+
+本分支只提供 Apple 芯片 Mac 修复包。请使用上方按钮下载，并按[安装和切换步骤](README.md#安装与切换)操作。应用采用本地临时签名，未经 Apple 公证。下方保留上游功能说明和示例截图，供熟悉界面时参考。
 
 ## 能做什么
 
@@ -47,57 +52,6 @@ AntiGravity Switch 把你的 Antigravity 账号集中到一个地方：查看哪
 </table>
 
 图库展示的是 macOS 4.9.0，后续变化见下文及相关指南。菜单栏的用量和额度为展示用示例数据，账号备注保留用户输入的语言。[截图来源](docs/screenshots/2026-10-06/README.md)
-
-## 安装
-
-从 **[GitHub Releases](https://github.com/anglee0323/agy-switch/releases/latest)** 下载对应平台的安装包，当前版本为 **4.10.20**。应用全名是 AntiGravity Switch，仓库和命令行使用 `agy-switch`。
-
-| 平台 | 桌面安装方式 | 命令行入口 |
-| --- | --- | --- |
-| macOS · Apple Silicon | Homebrew 或 macOS ARM64 ZIP | Homebrew 安装自带 |
-| Windows · x64 | Windows x64 安装程序 | 安装程序自带，也可单独下载命令行 ZIP |
-| Linux · x64 | Linux AMD64 deb | deb 自带，也可单独下载命令行 tar.gz |
-
-目前不提供 Intel Mac、Windows ARM 和 Linux ARM 安装包。Linux 桌面包以 Ubuntu 22.04 为构建基线；命令行无需显示环境，但仍需要 GTK3/WebKitGTK 运行库。
-
-### macOS
-
-通过 Homebrew 同时安装应用和命令行：
-
-```sh
-brew tap anglee0323/agy-switch https://github.com/anglee0323/agy-switch.git
-brew install --cask anglee0323/agy-switch/agy-switch
-```
-
-Homebrew 7 及以上版本在信任 tap 之前会拒绝加载第三方 cask。若提示 untrusted tap，请先确认仓库来源，再执行 `brew trust --tap anglee0323/agy-switch`（或按 Homebrew 提示的命令）后重试。这是 Homebrew 自身的检查，不会改变 macOS 的签名或 Gatekeeper 行为。
-
-也可以下载 **macOS ARM64 ZIP**，解压后将应用移入 Applications（应用程序）目录。[Homebrew 安装与升级](docs/homebrew.md)
-
-### Windows
-
-下载并运行 **Windows x64 安装程序**（`agy-switch-<版本>-windows-x64-setup.exe`）。安装程序支持中文和英文，安装到当前用户目录。
-
-如果只用命令行，解压 **Windows x64 命令行 ZIP**，在该目录打开 PowerShell：
-
-```powershell
-.\agy-switch.exe
-```
-
-[Windows 安装与故障排查](docs/windows.md)
-
-### Linux
-
-下载 **Linux AMD64 deb**，使用实际文件名安装：
-
-```sh
-sudo apt install ./agy-switch-4.10.20-linux-amd64.deb
-agy-switch-desktop       # 桌面应用
-agy-switch              # 命令行看板
-```
-
-如果只用命令行，可以下载 **Linux AMD64 命令行 tar.gz**。桌面托盘是否可用取决于桌面环境。[Linux 依赖与安装](docs/linux.md)
-
-**系统信任检查：** 当前 macOS 安装包尚无 Developer ID 签名和公证，Windows 安装程序尚无 Authenticode 签名，系统可能阻止启动或提示安全确认。Homebrew 不会绕过这些检查。发布清单列出安装包的 SHA-256，更新源包含更新签名。[安装包验证与当前限制](docs/maintainers/4.10.20-public-acceptance.md)
 
 ## 第一次使用
 

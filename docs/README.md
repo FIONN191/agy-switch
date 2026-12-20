@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [English user guide](../README.md) or [中文使用说明](../README.zh-CN.md).
+Start with the [English user guide](../README.en.md) or [中文使用说明](../README.zh-CN.md).
 
 | Guide | Contents |
 | --- | --- |
