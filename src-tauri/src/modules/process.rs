@@ -882,7 +882,7 @@ fn start_antigravity_with_stdio(target_ide: Option<&str>, detached: bool) -> Res
                 if path_str.ends_with(".app") || path.is_dir() {
                     let mut cmd = Command::new("open");
                     prepare_launch_stdio(&mut cmd, detached)?;
-                    cmd.arg("-a").arg(&path_str);
+                    cmd.args(["-g", "-a"]).arg(&path_str);
 
                     // Add startup arguments
                     if let Some(ref args) = args {
@@ -954,7 +954,7 @@ fn start_antigravity_with_stdio(target_ide: Option<&str>, detached: bool) -> Res
         } else {
             "Antigravity"
         };
-        cmd.args(["-a", app_name]);
+        cmd.args(["-g", "-a", app_name]);
 
         // Add startup arguments
         if let Some(ref args) = args {

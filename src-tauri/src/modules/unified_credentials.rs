@@ -57,6 +57,22 @@ pub(crate) fn ensure_session(home: &Path) -> Result<(), String> {
 
 /// Remove the marker file. Returns whether it existed.
 pub(crate) fn clear_session(home: &Path) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let path = session_marker(home);
+        match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_file() => {}
+            Ok(_) => return Err("Unexpected Unified marker file type".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(format!("Cannot inspect Unified marker: {e}")),
+        }
+        let dir = home.join("Library/Application Support/AGY Switch Local Backups/markers");
+        std::fs::create_dir_all(&dir).map_err(|e| format!("Cannot create marker backup directory: {e}"))?;
+        let dest = dir.join(format!("antigravity-unified-session.{}", uuid::Uuid::new_v4()));
+        std::fs::rename(&path, dest).map_err(|e| format!("Cannot preserve Unified marker: {e}"))?;
+        Ok(true)
+    }
+    #[cfg(not(target_os = "macos"))]
     match std::fs::remove_file(session_marker(home)) {
         Ok(()) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
@@ -232,6 +248,22 @@ mod tests {
         assert_eq!(clear_session(home.path()), Ok(true));
         assert!(!session_active(home.path()));
         assert_eq!(clear_session(home.path()), Ok(false));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn local_preserves_marker_and_rejects_symlink() {
+        let home = tempfile::tempdir().unwrap();
+        let path = session_marker(home.path());
+        ensure_session(home.path()).unwrap();
+        std::fs::write(&path, b"fixture").unwrap();
+        assert_eq!(clear_session(home.path()), Ok(true));
+        let dir = home.path().join("Library/Application Support/AGY Switch Local Backups/markers");
+        let kept = std::fs::read_dir(dir).unwrap().next().unwrap().unwrap().path();
+        assert_eq!(std::fs::read(&kept).unwrap(), b"fixture");
+        std::os::unix::fs::symlink(kept, &path).unwrap();
+        assert!(clear_session(home.path()).is_err());
+        assert!(path.is_symlink());
     }
 
     #[test]

@@ -44,6 +44,7 @@ dependencies = [
  "rquest-util",
  "rusqlite",
  "secret-service",
+ "security-framework",
  "serde",
  "serde_json",
  "sys-locale",

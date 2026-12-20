@@ -136,20 +136,14 @@ mod platform {
 #[cfg(target_os = "macos")]
 mod platform {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
-    use std::process::Command;
+    use security_framework::passwords::{generic_password, set_generic_password, PasswordOptions};
 
     pub(super) fn read(account: &str) -> Result<String, String> {
-        let output = Command::new("security")
-            .args(["find-generic-password", "-s", "gemini", "-a", account, "-w"])
-            .output()
-            .map_err(|error| format!("Failed to execute security command: {error}"))?;
-        if !output.status.success() {
-            return Err(format!(
-                "No credential found in macOS Keychain: gemini:{account}"
-            ));
-        }
-
-        let secret = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let data = generic_password(PasswordOptions::new_generic_password("gemini", account))
+            .map_err(|e| format!("Cannot read Antigravity session ({})", e.code()))?;
+        let secret = std::str::from_utf8(&data)
+            .map_err(|_| "Invalid Antigravity session encoding".to_string())?
+            .trim().to_string();
         match secret.strip_prefix("go-keyring-base64:") {
             Some(encoded) => STANDARD
                 .decode(encoded)
@@ -163,37 +157,9 @@ mod platform {
 
     pub(super) fn write(account: &str, payload: &str) -> Result<(), String> {
         let value = format!("go-keyring-base64:{}", STANDARD.encode(payload));
-        // `-A` lets local applications read the item without a prompt.
-        let _ = Command::new("security")
-            .args(["delete-generic-password", "-s", "gemini", "-a", account])
-            .output();
-
-        let output = Command::new("security")
-            .args([
-                "add-generic-password",
-                "-s",
-                "gemini",
-                "-a",
-                account,
-                "-w",
-                &value,
-                "-A",
-            ])
-            .output()
-            .map_err(|error| format!("Failed to execute security command: {error}"))?;
-        if !output.status.success() {
-            let message = String::from_utf8_lossy(&output.stderr);
-            return Err(format!("macOS security command failed: {}", message.trim()));
-        }
-        Ok(())
-    }
-
-    pub(super) fn delete(account: &str) -> Result<(), String> {
-        // A missing item is already the desired end state.
-        let _ = Command::new("security")
-            .args(["delete-generic-password", "-s", "gemini", "-a", account])
-            .output();
-        Ok(())
+        // Update in place. No credentials in process arguments, no blanket ACL grant.
+        set_generic_password("gemini", account, value.as_bytes())
+            .map_err(|e| format!("Cannot update Antigravity session ({})", e.code()))
     }
 }
 
@@ -229,15 +195,15 @@ mod platform {
     }
 }
 
-/// Read the active shared App/CLI credential. A Unified session marker or a
-/// live Unified credential selects `gemini:antigravity-unified`.
+/// On macOS the inactive Unified entry is deliberately retained. Follow the marker.
 pub(crate) fn read_active() -> Result<String, String> {
-    let unified = platform::read(unified_credentials::ACCOUNT);
     let marker = dirs::home_dir().is_some_and(|home| unified_credentials::session_active(&home));
-    if unified.is_ok() || marker {
-        unified
-    } else {
-        platform::read(LEGACY_ACCOUNT)
+    #[cfg(target_os = "macos")]
+    { platform::read(if marker { unified_credentials::ACCOUNT } else { LEGACY_ACCOUNT }) }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let unified = platform::read(unified_credentials::ACCOUNT);
+        if unified.is_ok() || marker { unified } else { platform::read(LEGACY_ACCOUNT) }
     }
 }
 
@@ -245,6 +211,7 @@ pub(crate) fn read(account: &str) -> Result<String, String> {
     platform::read(account)
 }
 
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn delete(account: &str) -> Result<(), String> {
     platform::delete(account)
 }

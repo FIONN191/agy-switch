@@ -237,6 +237,31 @@ pub fn read_cli_credentials() -> Result<crate::modules::migration::ImportedOAuth
     parse_keyring_payload(&payload)
 }
 
+/// An account saved before the app's Unified migration may still have a valid
+/// native session. Reuse only a self-identified match, never a different user.
+#[cfg(target_os = "macos")]
+fn matching_native_session(payload: &str, expected: &str) -> bool {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(payload) else { return false; };
+    let Some(email) = v.get("id_token_email").and_then(|v| v.as_str()) else { return false; };
+    !expected.is_empty() && email.eq_ignore_ascii_case(expected)
+        && v.get("unified").and_then(|v| v.as_bool()) == Some(true)
+        && v.pointer("/token/refresh_token").and_then(|v| v.as_str()).is_some_and(|s| !s.trim().is_empty())
+}
+
+#[cfg(all(target_os = "macos", test))]
+#[test]
+fn local_reuse_is_strictly_scoped() {
+    let session = serde_json::json!({"unified":true,"id_token_email":"first@example.test","token":{"refresh_token":"fixture"}});
+    assert!(matching_native_session(&session.to_string(), "FIRST@example.test"));
+    assert!(!matching_native_session(&session.to_string(), "second@example.test"));
+    assert!(!matching_native_session("not-json", "first@example.test"));
+    for ptr in ["/unified", "/id_token_email", "/token/refresh_token"] {
+        let mut val = session.clone();
+        *val.pointer_mut(ptr).unwrap() = serde_json::Value::Null;
+        assert!(!matching_native_session(&val.to_string(), "first@example.test"));
+    }
+}
+
 /// Sync the APP's platform credential store and an existing native agy session.
 pub(crate) fn write_to_system_keyring(
     account: &crate::models::Account,
@@ -260,6 +285,18 @@ pub(crate) fn write_to_system_keyring(
     if unified_credentials::is_unified_token(&account.token) {
         write_unified_credentials(account, &payload_json, cli_path.as_deref(), &home)?;
     } else {
+        #[cfg(target_os = "macos")]
+        if let Ok(native) = credential_store::read(unified_credentials::ACCOUNT) {
+            if matching_native_session(&native, &account.email) {
+                // Do not modify the user's native credential, reclassify a
+                // legacy token or persist a duplicate of their Unified token.
+                unified_credentials::ensure_session(&home)?;
+                crate::modules::logger::log_info(
+                    "[Desktop] Resumed the matching native Unified session."
+                );
+                return Ok(());
+            }
+        }
         write_legacy_credentials(&payload_json, cli_path.as_deref(), &home)?;
     }
 
@@ -333,6 +370,9 @@ fn clear_unified_session(home: &std::path::Path) -> Result<(), String> {
     crate::modules::logger::log_info(
         "[Desktop] Cleared Antigravity Unified session marker to use the legacy credential slot.",
     );
+    #[cfg(target_os = "macos")]
+    { Ok(()) }
+    #[cfg(not(target_os = "macos"))]
     credential_store::delete(unified_credentials::ACCOUNT).map_err(|error| {
         format!("Unified session marker was cleared, but its credential removal failed: {error}")
     })
